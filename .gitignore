@@ -1,1 +1,15 @@
+# Build artifacts
+*.o
+kernel.elf
+clos.iso
 iso/boot/kernel.elf
+
+# Debug files
+.gdb_history
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

@@ -1,0 +1,112 @@
+CLOS Operating System - Development Roadmap
+==============================================
+
+IMMEDIATE TASKS (Foundation)
+-----------------------------
+
+[ ] 1. Complete Framebuffer Driver
+    - Implement fb_write_string() for text output
+    - Add fb_clear_screen() to initialize display
+    - Add scrolling support
+    - Create proper color constants/macros
+    - Replace test sum_of_three() with real kmain()
+
+[ ] 2. Serial Port Driver (for debugging)
+    - Implement serial_init() for COM1 (0x3F8)
+    - Add serial_write() for debug output
+    - Essential for debugging since printf doesn't exist
+
+[ ] 3. Global Descriptor Table (GDT)
+    - Set up proper GDT with kernel code/data segments
+    - Currently relying on bootloader's GDT
+    - Required before switching to user mode later
+
+
+CORE KERNEL FEATURES
+---------------------
+
+[ ] 4. Interrupt Descriptor Table (IDT)
+    - Create IDT structure and entries
+    - Write interrupt stub handlers in assembly
+    - Implement isr_install() and irq_install()
+    - Add basic exception handlers (divide by zero, page fault, etc.)
+
+[ ] 5. Programmable Interrupt Timer (PIT)
+    - Configure PIT for regular timer interrupts
+    - Implement basic scheduler tick
+    - Track system uptime
+
+[ ] 6. Keyboard Driver
+    - Handle keyboard IRQ (IRQ1)
+    - Implement PS/2 keyboard scancode translation
+    - Create keyboard input buffer
+    - Basic terminal input capability
+
+[ ] 7. Physical Memory Manager
+    - Parse multiboot memory map
+    - Implement page frame allocator
+    - Track free/used physical pages with bitmap
+
+[ ] 8. Virtual Memory / Paging
+    - Set up page directory and page tables
+    - Enable paging (CR0, CR3 registers)
+    - Identity map kernel memory
+    - Implement kalloc() and kfree()
+
+
+ADVANCED FEATURES
+-----------------
+
+[ ] 9. Heap Allocator
+    - Implement kmalloc() / kfree()
+    - Simple first-fit or best-fit algorithm
+
+[ ] 10. User Mode Support
+    - Create TSS (Task State Segment)
+    - Implement system call interface
+    - Ring 3 transition mechanisms
+
+[ ] 11. Process Management
+    - Process control blocks (PCB)
+    - Basic round-robin scheduler
+    - Context switching
+
+[ ] 12. Virtual File System (VFS)
+    - Abstract file system interface
+    - Initial ramdisk support
+
+[ ] 13. Shell/Terminal
+    - Command parser
+    - Built-in commands (help, clear, echo)
+    - Execute simple programs
+
+
+POLISH & OPTIMIZATION
+---------------------
+
+[ ] 14. Better Build System
+    - Separate kernel code into subdirectories (drivers/, mm/, kernel/)
+    - Add debugging targets in Makefile
+    - Create kernel headers directory (include/)
+
+[ ] 15. Testing & Debugging
+    - Add assertions (KASSERT macro)
+    - Kernel panic handler
+    - Stack traces on crashes
+
+
+STRETCH GOALS
+-------------
+
+[ ] Write custom bootloader (replace GRUB)
+[ ] ATA/IDE disk driver
+[ ] FAT32 file system
+[ ] Network stack (NE2000 or RTL8139 driver)
+[ ] Multi-core support (SMP)
+[ ] ELF loader for userspace programs
+
+
+NOTES
+-----
+Priority: Tasks 1-6 should be completed first to have a functional interactive kernel.
+The order above represents logical dependencies - later tasks often require earlier ones.
