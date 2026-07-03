@@ -8,10 +8,6 @@ extern kmain            ; Main kernel function defined in kmain.c
 
 section .text
 _start:
-    ; Write 'K' to show kernel entry (0xB8002 = second character on screen)
-    mov byte [0xB8002], 'K'
-    mov byte [0xB8003], 0x0A  ; Light green
-
     ; Set up stack
     mov esp, kernel_stack_top
 

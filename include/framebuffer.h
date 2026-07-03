@@ -52,4 +52,27 @@ void fb_write_string(const char *str, unsigned char fg, unsigned char bg);
  */
 void fb_move_cursor(unsigned short pos);
 
+/**
+ * @brief Set cursor position by row and column
+ * @param row Row number (0-24)
+ * @param col Column number (0-79)
+ */
+void fb_set_cursor(unsigned int row, unsigned int col);
+
+/**
+ * @brief Write a centered string on a specific row
+ * @param row Row number (0-24)
+ * @param str String to write
+ * @param fg Foreground color
+ * @param bg Background color
+ */
+void fb_write_centered(unsigned int row, const char *str, unsigned char fg, unsigned char bg);
+
+/**
+ * @brief Calculate string length
+ * @param str String to measure
+ * @return Length of string
+ */
+unsigned int fb_strlen(const char *str);
+
 #endif /* INCLUDE_FRAMEBUFFER_H */

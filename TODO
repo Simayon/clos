@@ -1,46 +1,72 @@
 CLOS Operating System - Development Roadmap
 ==============================================
 
-IMMEDIATE TASKS (Foundation)
+SHELL TRACK (Interactive OS)
 -----------------------------
+This is the path to building a working shell. Complete these in order:
 
-[ ] 1. Complete Framebuffer Driver
-    - Implement fb_write_string() for text output
-    - Add fb_clear_screen() to initialize display
-    - Add scrolling support
-    - Create proper color constants/macros
-    - Replace test sum_of_three() with real kmain()
+[ ] 1. Keyboard Driver (REQUIRED for shell)
+    - Set up IDT for handling interrupts
+    - Handle keyboard IRQ (IRQ1)
+    - Implement PS/2 scancode to ASCII translation
+    - Create keyboard input buffer (circular buffer)
+    - Test: Press keys and see scancodes
 
-[ ] 2. Serial Port Driver (for debugging)
-    - Implement serial_init() for COM1 (0x3F8)
-    - Add serial_write() for debug output
-    - Essential for debugging since printf doesn't exist
+[ ] 2. String Library (REQUIRED for shell)
+    - strlen(), strcmp(), strcpy()
+    - strcat(), memcpy(), memset()
+    - itoa() for integer to string conversion
+    - These replace missing C stdlib functions
 
-[ ] 3. Global Descriptor Table (GDT)
-    - Set up proper GDT with kernel code/data segments
-    - Currently relying on bootloader's GDT
-    - Required before switching to user mode later
+[ ] 3. Input Line Editor
+    - Read characters from keyboard buffer
+    - Echo characters to screen
+    - Handle backspace/delete
+    - Handle enter key (return line)
+    - Basic line buffer (e.g., 256 chars)
+
+[ ] 4. Command Parser
+    - Split input line into tokens (command + arguments)
+    - Parse command name and args
+    - Handle quotes and escaping (optional, can skip initially)
+
+[ ] 5. Shell Implementation
+    - Main shell loop: prompt -> read -> parse -> execute
+    - Built-in commands: help, clear, echo, reboot
+    - Command dispatch table
+    - Error handling (unknown command)
+
+[ ] 6. More Built-in Commands
+    - meminfo - show memory usage
+    - cpuinfo - show CPU info
+    - uptime - system uptime
+    - color - change text color
 
 
-CORE KERNEL FEATURES
----------------------
+FOUNDATION TASKS (Do these first OR in parallel)
+-------------------------------------------------
 
-[ ] 4. Interrupt Descriptor Table (IDT)
-    - Create IDT structure and entries
+[ ] A. Interrupt Descriptor Table (IDT)
+    - Create IDT structure (256 entries)
     - Write interrupt stub handlers in assembly
     - Implement isr_install() and irq_install()
-    - Add basic exception handlers (divide by zero, page fault, etc.)
+    - Remap PIC (0x20/0x21 for master, 0xA0/0xA1 for slave)
+    - Add basic exception handlers (div by 0, page fault)
 
-[ ] 5. Programmable Interrupt Timer (PIT)
-    - Configure PIT for regular timer interrupts
-    - Implement basic scheduler tick
+[ ] B. Serial Port Driver (for debugging)
+    - Implement serial_init() for COM1 (0x3F8)
+    - Add serial_write() for debug output
+    - Essential for printf-style debugging
+
+[ ] C. Framebuffer Enhancements
+    - Add scrolling support (when cursor reaches bottom)
+    - Implement newline handling in all cases
+    - Add backspace support (move cursor back, erase char)
+
+[ ] D. Programmable Interrupt Timer (PIT)
+    - Configure PIT for timer interrupts (e.g., 100 Hz)
     - Track system uptime
-
-[ ] 6. Keyboard Driver
-    - Handle keyboard IRQ (IRQ1)
-    - Implement PS/2 keyboard scancode translation
-    - Create keyboard input buffer
-    - Basic terminal input capability
+    - Needed for delays and timing
 
 [ ] 7. Physical Memory Manager
     - Parse multiboot memory map

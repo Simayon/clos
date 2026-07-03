@@ -195,10 +195,6 @@ protected_mode:
     mov ebp, 0x90000
     mov esp, ebp
 
-    ; Write 'P' to top-left of screen to test we're in protected mode
-    mov byte [0xB8000], 'P'
-    mov byte [0xB8001], 0x0F
-
     ; Copy kernel from 0x10000 to 0x100000
     call copy_kernel
 
