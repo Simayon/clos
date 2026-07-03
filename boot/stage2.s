@@ -17,6 +17,10 @@ stage2_start:
     ; Load kernel from disk to 0x100000 (1MB)
     call load_kernel
 
+    ; Print message before protected mode
+    mov si, msg_pmode
+    call print_string
+
     ; Load GDT
     cli                     ; Disable interrupts
     lgdt [gdt_descriptor]
@@ -81,14 +85,21 @@ load_kernel:
     mov si, msg_kernel
     call print_string
 
-    ; Use unreal mode to load kernel above 1MB
-    ; First, we'll load it to a low address, then copy in protected mode
-    ; For simplicity, load to 0x10000 (64KB) temporarily
+    ; Reset ES to 0
+    xor ax, ax
+    mov es, ax
 
+    ; Reset disk system first
+    mov ah, 0x00
+    mov dl, [boot_drive]
+    int 0x13
+    jc kernel_error
+
+    ; Load kernel to 0x10000 (64KB)
     mov ah, 0x02            ; BIOS read
-    mov al, 64              ; Read 64 sectors (32KB) - adjust based on kernel size
+    mov al, 32              ; Read 32 sectors (16KB) for now
     mov ch, 0               ; Cylinder 0
-    mov cl, 18              ; Sector 18 (after boot sector and stage 2)
+    mov cl, 18              ; Sector 18 (BIOS numbering: sector 1 = boot sector)
     mov dh, 0               ; Head 0
     mov dl, [boot_drive]    ; Use saved boot drive
     mov bx, 0x1000          ; Segment
@@ -97,6 +108,10 @@ load_kernel:
     int 0x13
 
     jc kernel_error
+
+    ; Success message
+    mov si, msg_kernel_ok
+    call print_string
     ret
 
 kernel_error:
@@ -123,11 +138,12 @@ print_string:
 boot_drive: db 0
 
 ; Messages
-msg_stage2: db 'Stage 2 loaded', 0x0D, 0x0A, 0
-msg_a20:    db 'Enabling A20...', 0x0D, 0x0A, 0
-msg_kernel: db 'Loading kernel...', 0x0D, 0x0A, 0
-msg_error:  db 'Kernel load error!', 0x0D, 0x0A, 0
-msg_pmode:  db 'Entering protected mode...', 0x0D, 0x0A, 0
+msg_stage2:    db 'Stage 2 loaded', 0x0D, 0x0A, 0
+msg_a20:       db 'Enabling A20...', 0x0D, 0x0A, 0
+msg_kernel:    db 'Loading kernel...', 0x0D, 0x0A, 0
+msg_kernel_ok: db 'Kernel loaded OK', 0x0D, 0x0A, 0
+msg_error:     db 'Kernel load error!', 0x0D, 0x0A, 0
+msg_pmode:     db 'Entering protected mode...', 0x0D, 0x0A, 0
 
 ; GDT (Global Descriptor Table)
 gdt_start:
@@ -191,10 +207,10 @@ protected_mode:
     jmp CODE_SEG:0x100000
 
 copy_kernel:
-    ; Simple memory copy: source 0x10000, dest 0x100000, size 32KB
+    ; Simple memory copy: source 0x10000, dest 0x100000, size 16KB
     mov esi, 0x10000
     mov edi, 0x100000
-    mov ecx, 8192           ; 32KB / 4 bytes
+    mov ecx, 4096           ; 16KB / 4 bytes
     rep movsd
     ret
 
