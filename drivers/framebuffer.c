@@ -61,6 +61,12 @@ void fb_write_string(const char *str, unsigned char fg, unsigned char bg) {
         } else if (str[i] == '\r') {
             /* Carriage return */
             cursor_pos = (cursor_pos / FB_WIDTH) * FB_WIDTH;
+        } else if (str[i] == '\b') {
+            /* Backspace */
+            if (cursor_pos > 0) {
+                cursor_pos--;
+                fb_write_cell(cursor_pos * 2, ' ', fg, bg);
+            }
         } else {
             fb_write_cell(cursor_pos * 2, str[i], fg, bg);
             cursor_pos++;

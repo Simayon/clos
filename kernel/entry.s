@@ -8,6 +8,10 @@ extern kmain            ; Main kernel function defined in kmain.c
 
 section .text
 _start:
+    ; Visual marker: Write '1' to show kernel entry
+    mov byte [0xB8004], '1'
+    mov byte [0xB8005], 0x0E
+
     ; Set up stack
     mov esp, kernel_stack_top
 

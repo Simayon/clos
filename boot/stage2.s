@@ -195,8 +195,16 @@ protected_mode:
     mov ebp, 0x90000
     mov esp, ebp
 
+    ; Visual marker: Write '3' to screen to show we're in 32-bit mode
+    mov byte [0xB8000], '3'
+    mov byte [0xB8001], 0x0F
+
     ; Copy kernel from 0x10000 to 0x100000
     call copy_kernel
+
+    ; Visual marker: Write '2' before jumping to kernel
+    mov byte [0xB8002], '2'
+    mov byte [0xB8003], 0x0F
 
     ; Jump to kernel entry point
     jmp 0x100000

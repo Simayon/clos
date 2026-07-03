@@ -19,12 +19,12 @@ BOOT_STAGE1 = boot/stage1.s
 BOOT_STAGE2 = boot/stage2.s
 
 # Kernel sources
-KERNEL_SOURCES = kernel/entry.s kernel/kmain.c
-DRIVER_SOURCES = drivers/io.s drivers/framebuffer.c
+KERNEL_SOURCES = kernel/entry.s kernel/kmain.c kernel/string.c kernel/idt.c kernel/idt_asm.s kernel/shell.c
+DRIVER_SOURCES = drivers/io.s drivers/framebuffer.c drivers/keyboard.c
 
 # Object files
-KERNEL_OBJECTS = $(BUILD)/entry.o $(BUILD)/kmain.o
-DRIVER_OBJECTS = $(BUILD)/io.o $(BUILD)/framebuffer.o
+KERNEL_OBJECTS = $(BUILD)/entry.o $(BUILD)/kmain.o $(BUILD)/string.o $(BUILD)/idt.o $(BUILD)/idt_asm.o $(BUILD)/shell.o
+DRIVER_OBJECTS = $(BUILD)/io.o $(BUILD)/framebuffer.o $(BUILD)/keyboard.o
 ALL_OBJECTS = $(KERNEL_OBJECTS) $(DRIVER_OBJECTS)
 
 # Output files
@@ -64,18 +64,38 @@ $(BUILD)/entry.o: kernel/entry.s | $(BUILD)
 	@echo "Assembling $<..."
 	$(AS) $(ASFLAGS) $< -o $@
 
+$(BUILD)/idt_asm.o: kernel/idt_asm.s | $(BUILD)
+	@echo "Assembling $<..."
+	$(AS) $(ASFLAGS) $< -o $@
+
 # Driver assembly files
 $(BUILD)/io.o: drivers/io.s | $(BUILD)
 	@echo "Assembling $<..."
 	$(AS) $(ASFLAGS) $< -o $@
 
 # Kernel C files
-$(BUILD)/kmain.o: kernel/kmain.c include/framebuffer.h | $(BUILD)
+$(BUILD)/kmain.o: kernel/kmain.c | $(BUILD)
+	@echo "Compiling $<..."
+	$(CC) $(CFLAGS) $< -o $@
+
+$(BUILD)/string.o: kernel/string.c include/string.h | $(BUILD)
+	@echo "Compiling $<..."
+	$(CC) $(CFLAGS) $< -o $@
+
+$(BUILD)/idt.o: kernel/idt.c include/idt.h | $(BUILD)
+	@echo "Compiling $<..."
+	$(CC) $(CFLAGS) $< -o $@
+
+$(BUILD)/shell.o: kernel/shell.c include/shell.h | $(BUILD)
 	@echo "Compiling $<..."
 	$(CC) $(CFLAGS) $< -o $@
 
 # Driver C files
 $(BUILD)/framebuffer.o: drivers/framebuffer.c include/framebuffer.h include/io.h | $(BUILD)
+	@echo "Compiling $<..."
+	$(CC) $(CFLAGS) $< -o $@
+
+$(BUILD)/keyboard.o: drivers/keyboard.c include/keyboard.h include/io.h include/idt.h | $(BUILD)
 	@echo "Compiling $<..."
 	$(CC) $(CFLAGS) $< -o $@
 
