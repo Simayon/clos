@@ -78,6 +78,10 @@ void idt_init(void) {
     /* Remap PIC */
     pic_remap();
 
+    /* Mask all interrupts initially except cascade (IRQ2) */
+    outb(0x21, 0xFB);  /* Master PIC: all masked except IRQ2 (cascade) */
+    outb(0xA1, 0xFF);  /* Slave PIC: all masked */
+
     /* Load IDT */
     idt_load((unsigned int)&idtp);
 

@@ -81,7 +81,15 @@ static char shift_char(char c) {
  * @brief Keyboard interrupt handler (called from assembly)
  */
 void keyboard_handler(void) {
-    unsigned char scancode = inb(KEYBOARD_DATA_PORT);
+    unsigned char scancode;
+
+    /* Read scancode from keyboard data port */
+    scancode = inb(KEYBOARD_DATA_PORT);
+
+    /* Ignore invalid scancodes */
+    if (scancode == 0x00 || scancode == 0xFF) {
+        return;
+    }
 
     /* Check for key release (bit 7 set) */
     if (scancode & 0x80) {

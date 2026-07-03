@@ -13,11 +13,8 @@ static void read_line(char *buffer, int max_len) {
     buffer[0] = '\0';  /* Start with empty buffer */
 
     while (1) {
-        /* Halt and wait for interrupt */
-        __asm__ __volatile__("hlt");
-
-        /* Check if key is available */
-        while (keyboard_available()) {
+        /* Process any available keys first */
+        if (keyboard_available()) {
             char c = keyboard_getchar();
 
             if (c == '\n') {
@@ -41,6 +38,9 @@ static void read_line(char *buffer, int max_len) {
                     fb_write_string(str, FB_WHITE, FB_BLACK);
                 }
             }
+        } else {
+            /* No key available, halt until next interrupt */
+            __asm__ __volatile__("hlt");
         }
     }
 }
@@ -137,15 +137,18 @@ void shell_run(void) {
     fb_write_string("CLOS Shell v0.1\n", FB_LIGHT_CYAN, FB_BLACK);
     fb_write_string("Type 'help' for available commands\n\n", FB_DARK_GREY, FB_BLACK);
 
+    /* Show first prompt */
+    fb_write_string("> ", FB_LIGHT_GREEN, FB_BLACK);
+
     /* Main loop */
     while (1) {
-        /* Show prompt */
-        fb_write_string("> ", FB_LIGHT_GREEN, FB_BLACK);
-
         /* Read input */
         read_line(line_buffer, LINE_BUFFER_SIZE);
 
         /* Execute command */
         execute_command(line_buffer);
+
+        /* Show next prompt */
+        fb_write_string("> ", FB_LIGHT_GREEN, FB_BLACK);
     }
 }
