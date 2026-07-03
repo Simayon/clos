@@ -1,6 +1,9 @@
 # Build artifacts
+build/
 *.o
-kernel.elf
+*.bin
+*.elf
+clos.img
 clos.iso
 iso/boot/kernel.elf
 

@@ -1,37 +1,97 @@
-OBJECTS = loader.o io.o init.o
-CC = gcc
-CFLAGS = -m32 -g -nostdlib -nostdinc -fno-builtin -fno-stack-protector \
-         -nostartfiles -nodefaultlibs -Wall -Wextra -Werror -c
-LDFLAGS = -T link.ld -melf_i386
+# CLOS Makefile - Build bootloader and kernel
+
+# Tools
 AS = nasm
-ASFLAGS = -f elf -g
+CC = gcc
+LD = ld
 
-all: kernel.elf
+# Flags
+ASFLAGS = -f elf32
+CFLAGS = -m32 -g -nostdlib -nostdinc -fno-builtin -fno-stack-protector \
+         -nostartfiles -nodefaultlibs -Wall -Wextra -Werror -c -Iinclude
+LDFLAGS = -T link.ld -melf_i386
 
-kernel.elf: $(OBJECTS)
-	ld $(LDFLAGS) $(OBJECTS) -o kernel.elf
+# Build directories
+BUILD = build
 
-clos.iso: kernel.elf
-	cp kernel.elf iso/boot/kernel.elf
-	genisoimage -R                              \
-		-b boot/grub/eltorito.img    \
-		-no-emul-boot                   \
-		-boot-load-size 4               \
-		-A clos                           \
-		-input-charset utf8             \
-		-quiet                          \
-		-boot-info-table                \
-		-o clos.iso                       \
-		iso
+# Bootloader
+BOOT_STAGE1 = boot/stage1.s
+BOOT_STAGE2 = boot/stage2.s
 
-run: clos.iso
-	sh qemu.sh
+# Kernel sources
+KERNEL_SOURCES = kernel/entry.s kernel/kmain.c
+DRIVER_SOURCES = drivers/io.s drivers/framebuffer.c
 
-%.o: %.c
-	$(CC) $(CFLAGS) $< -o $@
+# Object files
+KERNEL_OBJECTS = $(BUILD)/entry.o $(BUILD)/kmain.o
+DRIVER_OBJECTS = $(BUILD)/io.o $(BUILD)/framebuffer.o
+ALL_OBJECTS = $(KERNEL_OBJECTS) $(DRIVER_OBJECTS)
 
-%.o: %.s
+# Output files
+KERNEL_BIN = $(BUILD)/kernel.bin
+DISK_IMG = clos.img
+
+.PHONY: all clean run debug
+
+all: $(DISK_IMG)
+
+# Build disk image with bootloader and kernel
+$(DISK_IMG): $(BUILD)/stage1.bin $(BUILD)/stage2.bin $(KERNEL_BIN)
+	@echo "Creating disk image..."
+	dd if=/dev/zero of=$(DISK_IMG) bs=512 count=2880 2>/dev/null
+	dd if=$(BUILD)/stage1.bin of=$(DISK_IMG) conv=notrunc bs=512 seek=0 count=1 2>/dev/null
+	dd if=$(BUILD)/stage2.bin of=$(DISK_IMG) conv=notrunc bs=512 seek=1 count=16 2>/dev/null
+	dd if=$(KERNEL_BIN) of=$(DISK_IMG) conv=notrunc bs=512 seek=17 2>/dev/null
+	@echo "Disk image created: $(DISK_IMG)"
+
+# Build kernel binary
+$(KERNEL_BIN): $(ALL_OBJECTS)
+	@echo "Linking kernel..."
+	$(LD) $(LDFLAGS) $(ALL_OBJECTS) -o $@
+
+# Build stage 1 bootloader (16-bit binary)
+$(BUILD)/stage1.bin: $(BOOT_STAGE1) | $(BUILD)
+	@echo "Assembling stage 1 bootloader..."
+	$(AS) -f bin $(BOOT_STAGE1) -o $@
+
+# Build stage 2 bootloader (16-bit binary)
+$(BUILD)/stage2.bin: $(BOOT_STAGE2) | $(BUILD)
+	@echo "Assembling stage 2 bootloader..."
+	$(AS) -f bin $(BOOT_STAGE2) -o $@
+
+# Kernel assembly files
+$(BUILD)/entry.o: kernel/entry.s | $(BUILD)
+	@echo "Assembling $<..."
 	$(AS) $(ASFLAGS) $< -o $@
 
+# Driver assembly files
+$(BUILD)/io.o: drivers/io.s | $(BUILD)
+	@echo "Assembling $<..."
+	$(AS) $(ASFLAGS) $< -o $@
+
+# Kernel C files
+$(BUILD)/kmain.o: kernel/kmain.c include/framebuffer.h | $(BUILD)
+	@echo "Compiling $<..."
+	$(CC) $(CFLAGS) $< -o $@
+
+# Driver C files
+$(BUILD)/framebuffer.o: drivers/framebuffer.c include/framebuffer.h include/io.h | $(BUILD)
+	@echo "Compiling $<..."
+	$(CC) $(CFLAGS) $< -o $@
+
+# Create build directory
+$(BUILD):
+	mkdir -p $(BUILD)
+
+# Run in QEMU
+run: $(DISK_IMG)
+	qemu-system-i386 -drive file=$(DISK_IMG),format=raw -monitor stdio
+
+# Debug with QEMU (wait for GDB)
+debug: $(DISK_IMG)
+	qemu-system-i386 -drive file=$(DISK_IMG),format=raw -s -S
+
+# Clean build artifacts
 clean:
-	rm -rf *.o kernel.elf clos.iso
+	rm -rf $(BUILD) $(DISK_IMG)
+	@echo "Cleaned build artifacts"

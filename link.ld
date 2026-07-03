@@ -1,26 +1,25 @@
-ENTRY(loader)
+/* Linker script for CLOS kernel */
+/* Kernel is loaded at 1MB (0x100000) by the bootloader */
+
+ENTRY(_start)
 
 SECTIONS {
-  . = 0x0010000;
+    . = 0x100000;
 
-  .text ALIGN (0x1000) :
-  {
-    *(.text)
-  }
+    .text ALIGN(4K) : {
+        *(.text)
+    }
 
-  .rodata ALIGN (0x1000) :
-  {
-    *(.rodata)
-  }
+    .rodata ALIGN(4K) : {
+        *(.rodata)
+    }
 
-  .data ALIGN (0x1000) :
-  {
-    *(.data)
-  }
+    .data ALIGN(4K) : {
+        *(.data)
+    }
 
-  .bss ALIGN (0x1000) :
-  {
-    *(COMMON)
-    *(.bss)
-  }
+    .bss ALIGN(4K) : {
+        *(COMMON)
+        *(.bss)
+    }
 }
