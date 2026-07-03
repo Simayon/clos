@@ -31,7 +31,7 @@ stage2_start:
     mov cr0, eax
 
     ; Far jump to flush pipeline and load CS with 32-bit segment
-    jmp CODE_SEG:protected_mode
+    jmp dword CODE_SEG:protected_mode
 
 enable_a20:
     mov si, msg_a20

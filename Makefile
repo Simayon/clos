@@ -47,7 +47,9 @@ $(DISK_IMG): $(BUILD)/stage1.bin $(BUILD)/stage2.bin $(KERNEL_BIN)
 # Build kernel binary
 $(KERNEL_BIN): $(ALL_OBJECTS)
 	@echo "Linking kernel..."
-	$(LD) $(LDFLAGS) $(ALL_OBJECTS) -o $@
+	$(LD) $(LDFLAGS) $(ALL_OBJECTS) -o $(BUILD)/kernel.elf
+	@echo "Converting to flat binary..."
+	objcopy -O binary $(BUILD)/kernel.elf $@
 
 # Build stage 1 bootloader (16-bit binary)
 $(BUILD)/stage1.bin: $(BOOT_STAGE1) | $(BUILD)
