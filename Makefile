@@ -1,156 +1,254 @@
-# CLOS Makefile - Build bootloader and kernel
+# CLOS - Unified Makefile for Multi-Architecture Support
+# Supports: x86 (32-bit) and ARM (AArch64/Raspberry Pi 4B)
+#
+# Usage:
+#   make ARCH=x86              # Build for x86
+#   make ARCH=arm              # Build for ARM
+#   make ARCH=x86 run          # Build and run x86 in QEMU
+#   make ARCH=arm run          # Build and run ARM in QEMU
+#   make clean                 # Clean all architectures
+#   make help                  # Show this help
 
-# Tools
-AS = nasm
-CC = gcc
-LD = ld
+# Default architecture
+ARCH ?= x86
 
-# Flags
-ASFLAGS = -f elf32
-CFLAGS = -m32 -g -nostdlib -nostdinc -fno-builtin -fno-stack-protector \
-         -nostartfiles -nodefaultlibs -Wall -Wextra -Werror -c -Iinclude
-LDFLAGS = -T link.ld -melf_i386
+# Build directory
+BUILD_DIR = build/$(ARCH)
 
-# Build directories
-BUILD = build
+# Common directories
+COMMON_INCLUDE = common/include
+COMMON_KERNEL = common/kernel
 
-# Bootloader
-BOOT_STAGE1 = boot/stage1.s
-BOOT_STAGE2 = boot/stage2.s
+# Architecture-specific paths
+ARCH_DIR = arch/$(ARCH)
+ARCH_BOOT = $(ARCH_DIR)/boot
+ARCH_KERNEL = $(ARCH_DIR)/kernel
+ARCH_DRIVERS = $(ARCH_DIR)/drivers
+ARCH_LINK = $(ARCH_DIR)/link$(if $(filter arm,$(ARCH)),_arm,).ld
 
-# Kernel sources
-KERNEL_SOURCES = kernel/entry.s kernel/kmain.c kernel/string.c kernel/idt.c kernel/idt_asm.s kernel/shell.c
-DRIVER_SOURCES = drivers/io.s drivers/framebuffer.c drivers/keyboard.c
+# Common source files (only string.c for now - shell.c is x86-specific)
+COMMON_SOURCES = $(COMMON_KERNEL)/string.c
+COMMON_OBJECTS = $(patsubst $(COMMON_KERNEL)/%.c,$(BUILD_DIR)/common_%.o,$(COMMON_SOURCES))
 
-# Object files
-KERNEL_OBJECTS = $(BUILD)/entry.o $(BUILD)/kmain.o $(BUILD)/string.o $(BUILD)/idt.o $(BUILD)/idt_asm.o $(BUILD)/shell.o
-DRIVER_OBJECTS = $(BUILD)/io.o $(BUILD)/framebuffer.o $(BUILD)/keyboard.o
-ALL_OBJECTS = $(KERNEL_OBJECTS) $(DRIVER_OBJECTS)
+#==============================================================================
+# Architecture-specific configuration
+#==============================================================================
 
-# Output files
-KERNEL_BIN = $(BUILD)/kernel.bin
-DISK_IMG = clos.img
+ifeq ($(ARCH),x86)
+    # x86 32-bit configuration
+    CC = gcc
+    AS = nasm
+    LD = ld
+    OBJCOPY = objcopy
 
-.PHONY: all clean run debug code-lsp
+    CFLAGS = -m32 -g -nostdlib -nostdinc -fno-builtin -fno-stack-protector \
+             -nostartfiles -nodefaultlibs -Wall -Wextra -Werror -I$(COMMON_INCLUDE)
 
-all: $(DISK_IMG)
+    ASFLAGS_NASM = -f elf32
+    ASFLAGS_BIN = -f bin
 
-# Build disk image with bootloader and kernel
-$(DISK_IMG): $(BUILD)/stage1.bin $(BUILD)/stage2.bin $(KERNEL_BIN)
-	@echo "Creating disk image..."
-	dd if=/dev/zero of=$(DISK_IMG) bs=512 count=2880 2>/dev/null
-	dd if=$(BUILD)/stage1.bin of=$(DISK_IMG) conv=notrunc bs=512 seek=0 count=1 2>/dev/null
-	dd if=$(BUILD)/stage2.bin of=$(DISK_IMG) conv=notrunc bs=512 seek=1 count=16 2>/dev/null
-	dd if=$(KERNEL_BIN) of=$(DISK_IMG) conv=notrunc bs=512 seek=17 2>/dev/null
-	@echo "Disk image created: $(DISK_IMG)"
+    LDFLAGS = -T $(ARCH_LINK) -melf_i386
 
-# Build kernel binary
-$(KERNEL_BIN): $(ALL_OBJECTS)
-	@echo "Linking kernel..."
-	$(LD) $(LDFLAGS) $(ALL_OBJECTS) -o $(BUILD)/kernel.elf
-	@echo "Converting to flat binary..."
-	objcopy -O binary $(BUILD)/kernel.elf $@
+    # x86 sources
+    BOOT_SOURCES = $(ARCH_BOOT)/stage1.s $(ARCH_BOOT)/stage2.s
+    KERNEL_ASM = $(ARCH_KERNEL)/entry.s $(ARCH_KERNEL)/idt_asm.s
+    KERNEL_C = $(ARCH_KERNEL)/kmain.c $(ARCH_KERNEL)/idt.c
+    DRIVER_ASM = $(ARCH_DRIVERS)/io.s
+    DRIVER_C = $(ARCH_DRIVERS)/framebuffer.c $(ARCH_DRIVERS)/keyboard.c
 
-# Build stage 1 bootloader (16-bit binary)
-$(BUILD)/stage1.bin: $(BOOT_STAGE1) | $(BUILD)
+    # x86 objects
+    BOOT1_BIN = $(BUILD_DIR)/stage1.bin
+    BOOT2_BIN = $(BUILD_DIR)/stage2.bin
+    KERNEL_ASM_OBJ = $(BUILD_DIR)/entry.o $(BUILD_DIR)/idt_asm.o
+    KERNEL_C_OBJ = $(BUILD_DIR)/kmain.o $(BUILD_DIR)/idt.o
+    DRIVER_ASM_OBJ = $(BUILD_DIR)/io.o
+    DRIVER_C_OBJ = $(BUILD_DIR)/framebuffer.o $(BUILD_DIR)/keyboard.o
+
+    ALL_OBJECTS = $(KERNEL_ASM_OBJ) $(KERNEL_C_OBJ) $(DRIVER_ASM_OBJ) \
+                  $(DRIVER_C_OBJ) $(COMMON_OBJECTS)
+
+    KERNEL_BIN = $(BUILD_DIR)/kernel.bin
+    KERNEL_ELF = $(BUILD_DIR)/kernel.elf
+    TARGET = clos_x86.img
+
+    # QEMU command
+    QEMU = qemu-system-i386
+    QEMU_FLAGS = -drive file=$(TARGET),format=raw -monitor stdio
+
+else ifeq ($(ARCH),arm)
+    # ARM AArch64 configuration
+    CROSS = aarch64-linux-gnu-
+    CC = $(CROSS)gcc
+    AS = $(CROSS)as
+    LD = $(CROSS)ld
+    OBJCOPY = $(CROSS)objcopy
+    OBJDUMP = $(CROSS)objdump
+
+    CFLAGS = -Wall -Wextra -Werror -O2 -ffreestanding -nostdinc -nostdlib \
+             -mcpu=cortex-a72 -mtune=cortex-a72 -I$(COMMON_INCLUDE)
+
+    LDFLAGS = -T $(ARCH_LINK) -nostdlib
+
+    # ARM sources
+    BOOT_SOURCES = $(ARCH_BOOT)/boot.S
+    KERNEL_ASM = $(ARCH_KERNEL)/entry_arm.S
+    KERNEL_C = $(ARCH_KERNEL)/kmain_arm.c
+    DRIVER_C = $(ARCH_DRIVERS)/uart.c
+
+    # ARM objects
+    BOOT_OBJ = $(BUILD_DIR)/boot.o
+    KERNEL_ASM_OBJ = $(BUILD_DIR)/entry_arm.o
+    KERNEL_C_OBJ = $(BUILD_DIR)/kmain_arm.o
+    DRIVER_C_OBJ = $(BUILD_DIR)/uart.o
+
+    ALL_OBJECTS = $(BOOT_OBJ) $(KERNEL_ASM_OBJ) $(KERNEL_C_OBJ) \
+                  $(DRIVER_C_OBJ) $(COMMON_OBJECTS)
+
+    KERNEL_ELF = $(BUILD_DIR)/kernel8.elf
+    TARGET = kernel8.img
+
+    # QEMU command
+    QEMU = qemu-system-aarch64
+    QEMU_FLAGS = -M raspi4b -kernel $(TARGET) -serial stdio -display none
+
+else
+    $(error Unknown architecture: $(ARCH). Use ARCH=x86 or ARCH=arm)
+endif
+
+#==============================================================================
+# Build rules
+#==============================================================================
+
+.PHONY: all clean run debug help check
+
+all: $(TARGET)
+
+help:
+	@echo "CLOS Multi-Architecture Build System"
+	@echo ""
+	@echo "Usage:"
+	@echo "  make ARCH=x86         Build for x86 (default)"
+	@echo "  make ARCH=arm         Build for ARM (Raspberry Pi 4B)"
+	@echo "  make ARCH=x86 run     Build and run x86 in QEMU"
+	@echo "  make ARCH=arm run     Build and run ARM in QEMU"
+	@echo "  make clean            Clean all build artifacts"
+	@echo "  make help             Show this help"
+	@echo ""
+	@echo "Current configuration:"
+	@echo "  ARCH = $(ARCH)"
+	@echo "  BUILD_DIR = $(BUILD_DIR)"
+	@echo "  TARGET = $(TARGET)"
+
+#==============================================================================
+# x86-specific rules
+#==============================================================================
+
+ifeq ($(ARCH),x86)
+
+$(TARGET): $(BOOT1_BIN) $(BOOT2_BIN) $(KERNEL_BIN)
+	@echo "Creating x86 disk image..."
+	dd if=/dev/zero of=$(TARGET) bs=512 count=2880 2>/dev/null
+	dd if=$(BOOT1_BIN) of=$(TARGET) conv=notrunc bs=512 seek=0 count=1 2>/dev/null
+	dd if=$(BOOT2_BIN) of=$(TARGET) conv=notrunc bs=512 seek=1 count=16 2>/dev/null
+	dd if=$(KERNEL_BIN) of=$(TARGET) conv=notrunc bs=512 seek=17 2>/dev/null
+	@echo "✓ Disk image created: $(TARGET)"
+
+$(KERNEL_BIN): $(KERNEL_ELF)
+	@echo "Converting ELF to flat binary..."
+	$(OBJCOPY) -O binary $< $@
+
+$(KERNEL_ELF): $(ALL_OBJECTS) | $(BUILD_DIR)
+	@echo "Linking x86 kernel..."
+	$(LD) $(LDFLAGS) $(ALL_OBJECTS) -o $@
+
+$(BOOT1_BIN): $(ARCH_BOOT)/stage1.s | $(BUILD_DIR)
 	@echo "Assembling stage 1 bootloader..."
-	$(AS) -f bin $(BOOT_STAGE1) -o $@
+	$(AS) $(ASFLAGS_BIN) $< -o $@
 
-# Build stage 2 bootloader (16-bit binary)
-$(BUILD)/stage2.bin: $(BOOT_STAGE2) | $(BUILD)
+$(BOOT2_BIN): $(ARCH_BOOT)/stage2.s | $(BUILD_DIR)
 	@echo "Assembling stage 2 bootloader..."
-	$(AS) -f bin $(BOOT_STAGE2) -o $@
+	$(AS) $(ASFLAGS_BIN) $< -o $@
 
-# Kernel assembly files
-$(BUILD)/entry.o: kernel/entry.s | $(BUILD)
+$(BUILD_DIR)/%.o: $(ARCH_KERNEL)/%.s | $(BUILD_DIR)
 	@echo "Assembling $<..."
-	$(AS) $(ASFLAGS) $< -o $@
+	$(AS) $(ASFLAGS_NASM) $< -o $@
 
-$(BUILD)/idt_asm.o: kernel/idt_asm.s | $(BUILD)
+$(BUILD_DIR)/%.o: $(ARCH_KERNEL)/%.c | $(BUILD_DIR)
+	@echo "Compiling $<..."
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/%.o: $(ARCH_DRIVERS)/%.s | $(BUILD_DIR)
 	@echo "Assembling $<..."
-	$(AS) $(ASFLAGS) $< -o $@
+	$(AS) $(ASFLAGS_NASM) $< -o $@
 
-# Driver assembly files
-$(BUILD)/io.o: drivers/io.s | $(BUILD)
+$(BUILD_DIR)/%.o: $(ARCH_DRIVERS)/%.c | $(BUILD_DIR)
+	@echo "Compiling $<..."
+	$(CC) $(CFLAGS) -c $< -o $@
+
+endif
+
+#==============================================================================
+# ARM-specific rules
+#==============================================================================
+
+ifeq ($(ARCH),arm)
+
+$(TARGET): $(KERNEL_ELF)
+	@echo "Creating ARM kernel image..."
+	$(OBJCOPY) -O binary $< $@
+	@echo "✓ Kernel image created: $(TARGET)"
+	@ls -lh $(TARGET)
+	@$(OBJDUMP) -d $(KERNEL_ELF) > $(BUILD_DIR)/kernel8.asm
+
+$(KERNEL_ELF): $(ALL_OBJECTS) | $(BUILD_DIR)
+	@echo "Linking ARM kernel..."
+	$(LD) $(LDFLAGS) $(ALL_OBJECTS) -o $@
+
+$(BUILD_DIR)/boot.o: $(ARCH_BOOT)/boot.S | $(BUILD_DIR)
 	@echo "Assembling $<..."
-	$(AS) $(ASFLAGS) $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 
-# Kernel C files
-$(BUILD)/kmain.o: kernel/kmain.c | $(BUILD)
+$(BUILD_DIR)/%.o: $(ARCH_KERNEL)/%.S | $(BUILD_DIR)
+	@echo "Assembling $<..."
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/%.o: $(ARCH_KERNEL)/%.c | $(BUILD_DIR)
 	@echo "Compiling $<..."
-	$(CC) $(CFLAGS) $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/string.o: kernel/string.c include/string.h | $(BUILD)
+$(BUILD_DIR)/%.o: $(ARCH_DRIVERS)/%.c | $(BUILD_DIR)
 	@echo "Compiling $<..."
-	$(CC) $(CFLAGS) $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/idt.o: kernel/idt.c include/idt.h | $(BUILD)
+endif
+
+#==============================================================================
+# Common rules
+#==============================================================================
+
+$(BUILD_DIR)/common_%.o: $(COMMON_KERNEL)/%.c | $(BUILD_DIR)
 	@echo "Compiling $<..."
-	$(CC) $(CFLAGS) $< -o $@
+	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/shell.o: kernel/shell.c include/shell.h | $(BUILD)
-	@echo "Compiling $<..."
-	$(CC) $(CFLAGS) $< -o $@
+$(BUILD_DIR):
+	@mkdir -p $(BUILD_DIR)
 
-# Driver C files
-$(BUILD)/framebuffer.o: drivers/framebuffer.c include/framebuffer.h include/io.h | $(BUILD)
-	@echo "Compiling $<..."
-	$(CC) $(CFLAGS) $< -o $@
+run: $(TARGET)
+	@echo "Running $(ARCH) in QEMU..."
+	$(QEMU) $(QEMU_FLAGS)
 
-$(BUILD)/keyboard.o: drivers/keyboard.c include/keyboard.h include/io.h include/idt.h | $(BUILD)
-	@echo "Compiling $<..."
-	$(CC) $(CFLAGS) $< -o $@
+debug: $(TARGET)
+	@echo "Starting QEMU with GDB server (port 1234)..."
+	$(QEMU) $(QEMU_FLAGS) -s -S
 
-# Create build directory
-$(BUILD):
-	mkdir -p $(BUILD)
-
-# Run in QEMU
-run: $(DISK_IMG)
-	qemu-system-i386 -drive file=$(DISK_IMG),format=raw -monitor stdio
-
-# Debug with QEMU (wait for GDB)
-debug: $(DISK_IMG)
-	qemu-system-i386 -drive file=$(DISK_IMG),format=raw -s -S
-
-# Clean build artifacts
 clean:
-	rm -rf $(BUILD) $(DISK_IMG)
-	@echo "Cleaned build artifacts"
+	@echo "Cleaning build artifacts..."
+	rm -rf build/ *.img kernel8.img *.elf
+	@echo "✓ Clean complete"
 
-# Generate compile_commands.json for LSP (clangd, etc.)
-code-lsp:
-	@echo "Generating compile_commands.json for LSP..."
-	@echo '[' > compile_commands.json
-	@echo '  {' >> compile_commands.json
-	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
-	@echo '    "command": "$(CC) $(CFLAGS) kernel/kmain.c -o build/kmain.o",' >> compile_commands.json
-	@echo '    "file": "kernel/kmain.c"' >> compile_commands.json
-	@echo '  },' >> compile_commands.json
-	@echo '  {' >> compile_commands.json
-	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
-	@echo '    "command": "$(CC) $(CFLAGS) kernel/string.c -o build/string.o",' >> compile_commands.json
-	@echo '    "file": "kernel/string.c"' >> compile_commands.json
-	@echo '  },' >> compile_commands.json
-	@echo '  {' >> compile_commands.json
-	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
-	@echo '    "command": "$(CC) $(CFLAGS) kernel/idt.c -o build/idt.o",' >> compile_commands.json
-	@echo '    "file": "kernel/idt.c"' >> compile_commands.json
-	@echo '  },' >> compile_commands.json
-	@echo '  {' >> compile_commands.json
-	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
-	@echo '    "command": "$(CC) $(CFLAGS) kernel/shell.c -o build/shell.o",' >> compile_commands.json
-	@echo '    "file": "kernel/shell.c"' >> compile_commands.json
-	@echo '  },' >> compile_commands.json
-	@echo '  {' >> compile_commands.json
-	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
-	@echo '    "command": "$(CC) $(CFLAGS) drivers/framebuffer.c -o build/framebuffer.o",' >> compile_commands.json
-	@echo '    "file": "drivers/framebuffer.c"' >> compile_commands.json
-	@echo '  },' >> compile_commands.json
-	@echo '  {' >> compile_commands.json
-	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
-	@echo '    "command": "$(CC) $(CFLAGS) drivers/keyboard.c -o build/keyboard.o",' >> compile_commands.json
-	@echo '    "file": "drivers/keyboard.c"' >> compile_commands.json
-	@echo '  }' >> compile_commands.json
-	@echo ']' >> compile_commands.json
-	@echo "Created compile_commands.json"
+check:
+	@echo "Checking build environment for $(ARCH)..."
+	@which $(CC) || echo "ERROR: $(CC) not found"
+	@which $(LD) || echo "ERROR: $(LD) not found"
+	@which $(QEMU) || echo "ERROR: $(QEMU) not found"
+	@echo "✓ Environment check complete"

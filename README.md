@@ -1,18 +1,24 @@
-# CLOS - Custom Operating System
+# CLOS - Custom Lightweight Operating System
 
-A bare-metal x86 operating system kernel with a custom two-stage bootloader.
+A bare-metal operating system kernel supporting multiple architectures:
+- **x86** (32-bit) - PC/QEMU with custom bootloader
+- **ARM** (AArch64) - Raspberry Pi 4B
 
 ## Quick Start
 
 ```bash
-# Build the OS
-./build.sh
+# Build for x86 (default)
+make
+
+# Build for ARM
+make ARCH=arm
 
 # Run in QEMU
-./run.sh
+make run              # x86
+make ARCH=arm run     # ARM
 
-# Or use make
-make run
+# Get help
+make help
 ```
 
 ## What You Should See
@@ -71,20 +77,75 @@ Welcome to CLOS!
 ## Project Structure
 
 ```
-boot/       - Two-stage bootloader (stage1.s, stage2.s)
-kernel/     - Kernel entry and main function
-drivers/    - I/O and framebuffer drivers
-include/    - Header files
-build/      - Build artifacts (generated)
+clos/
+├── arch/              # Architecture-specific code
+│   ├── x86/
+│   │   ├── boot/      # Two-stage bootloader
+│   │   ├── kernel/    # x86 kernel code (entry, IDT, kmain)
+│   │   └── drivers/   # VGA framebuffer, keyboard, I/O ports
+│   └── arm/
+│       ├── boot/      # ARM boot code (GPU→EL1 transition)
+│       ├── kernel/    # ARM kernel code (entry, kmain)
+│       └── drivers/   # UART serial driver
+├── common/            # Shared code
+│   ├── kernel/        # String functions, shell (future)
+│   └── include/       # Header files for all architectures
+├── build/             # Build output (arch-specific subdirs)
+│   ├── x86/
+│   └── arm/
+└── Makefile           # Unified build system
 ```
 
-## Build Details
+## Architecture Features
 
-- **Stage 1**: 512 bytes (boot sector)
-- **Stage 2**: ~8KB (16 sectors)
-- **Kernel**: ~16KB (32 sectors)
-- **Total disk image**: 1.44MB floppy format
+### x86
+✅ Custom two-stage bootloader (no GRUB)
+✅ Protected mode transition
+✅ VGA text mode display (0xB8000)
+✅ PS/2 keyboard driver
+✅ Interrupt handling (IDT + 8259 PIC)
+✅ Interactive shell
+
+### ARM (Raspberry Pi 4B)
+✅ GPU bootloader support
+✅ Exception Level transitions (EL2→EL1)
+✅ UART serial output (Mini UART)
+✅ Multi-core aware (runs on core 0)
+✅ BCM2711 peripheral access
+
+## Building
+
+### Prerequisites
+
+**For x86:**
+```bash
+sudo apt install build-essential nasm qemu-system-x86
+```
+
+**For ARM:**
+```bash
+sudo apt install gcc-aarch64-linux-gnu qemu-system-arm
+```
+
+### Build Commands
+
+```bash
+# Build for x86 (default)
+make            # or make ARCH=x86
+
+# Build for ARM
+make ARCH=arm
+
+# Clean all builds
+make clean
+
+# Check environment
+make check ARCH=x86
+make check ARCH=arm
+```
 
 ## Development
 
-See `CLAUDE.md` for detailed development documentation and `TODO` for roadmap.
+See `CLAUDE.md` for detailed development documentation.
+See `README_ARM.md` for ARM-specific details.
+See `TODO` for roadmap.
