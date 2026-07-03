@@ -64,8 +64,11 @@ ifeq ($(ARCH),x86)
     DRIVER_ASM_OBJ = $(BUILD_DIR)/io.o
     DRIVER_C_OBJ = $(BUILD_DIR)/framebuffer.o $(BUILD_DIR)/keyboard.o
 
+    # x86-specific common objects (includes shell)
+    X86_COMMON_OBJ = $(BUILD_DIR)/common_shell.o
+
     ALL_OBJECTS = $(KERNEL_ASM_OBJ) $(KERNEL_C_OBJ) $(DRIVER_ASM_OBJ) \
-                  $(DRIVER_C_OBJ) $(COMMON_OBJECTS)
+                  $(DRIVER_C_OBJ) $(X86_COMMON_OBJ) $(COMMON_OBJECTS)
 
     KERNEL_BIN = $(BUILD_DIR)/kernel.bin
     KERNEL_ELF = $(BUILD_DIR)/kernel.elf

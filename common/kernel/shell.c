@@ -2,6 +2,7 @@
 #include "framebuffer.h"
 #include "keyboard.h"
 #include "string.h"
+#include "arch.h"
 
 #define LINE_BUFFER_SIZE 256
 
@@ -39,8 +40,8 @@ static void read_line(char *buffer, int max_len) {
                 }
             }
         } else {
-            /* No key available, halt until next interrupt */
-            __asm__ __volatile__("hlt");
+            /* No key available, wait until next interrupt */
+            CPU_WAIT();
         }
     }
 }

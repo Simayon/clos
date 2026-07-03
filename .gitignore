@@ -19,4 +19,24 @@ compile_commands.json
 *.swp
 *.swo
 *~
+# Build artifacts
 *.img
+*.elf
+*.bin
+*.o
+build/
+
+# Documentation (except README.md)
+*.md
+!README.md
+
+# IDE and editor files
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Compiled files
+*.iso
+compile_commands.json
