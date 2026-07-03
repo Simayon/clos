@@ -68,11 +68,4 @@ void fb_set_cursor(unsigned int row, unsigned int col);
  */
 void fb_write_centered(unsigned int row, const char *str, unsigned char fg, unsigned char bg);
 
-/**
- * @brief Calculate string length
- * @param str String to measure
- * @return Length of string
- */
-unsigned int fb_strlen(const char *str);
-
 #endif /* INCLUDE_FRAMEBUFFER_H */

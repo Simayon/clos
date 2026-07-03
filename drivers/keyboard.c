@@ -124,6 +124,16 @@ void keyboard_handler(void) {
 void keyboard_init(void) {
     extern void irq1(void);  /* Defined in idt_asm.s */
 
+    /* Clear keyboard buffer */
+    buffer_start = 0;
+    buffer_end = 0;
+    shift_pressed = 0;
+
+    /* Flush keyboard controller buffer */
+    while (inb(0x64) & 0x01) {
+        inb(0x60);  /* Read and discard */
+    }
+
     /* Install keyboard interrupt handler (IRQ1 = INT 33) */
     idt_set_gate(33, (unsigned int)irq1);
 

@@ -10,9 +10,14 @@
  */
 static void read_line(char *buffer, int max_len) {
     int pos = 0;
+    buffer[0] = '\0';  /* Start with empty buffer */
 
     while (1) {
-        if (keyboard_available()) {
+        /* Halt and wait for interrupt */
+        __asm__ __volatile__("hlt");
+
+        /* Check if key is available */
+        while (keyboard_available()) {
             char c = keyboard_getchar();
 
             if (c == '\n') {
@@ -24,19 +29,19 @@ static void read_line(char *buffer, int max_len) {
                 /* Backspace */
                 if (pos > 0) {
                     pos--;
+                    buffer[pos] = '\0';
                     fb_write_string("\b \b", FB_WHITE, FB_BLACK);
                 }
             } else if (c >= 32 && c <= 126) {
                 /* Printable character */
                 if (pos < max_len - 1) {
                     buffer[pos++] = c;
+                    buffer[pos] = '\0';
                     char str[2] = {c, '\0'};
                     fb_write_string(str, FB_WHITE, FB_BLACK);
                 }
             }
         }
-        /* Halt until next interrupt */
-        __asm__ __volatile__("hlt");
     }
 }
 

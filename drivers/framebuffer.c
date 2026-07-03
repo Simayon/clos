@@ -103,19 +103,6 @@ void fb_set_cursor(unsigned int row, unsigned int col) {
 }
 
 /**
- * @brief Calculate string length
- * @param str String to measure
- * @return Length of string
- */
-unsigned int fb_strlen(const char *str) {
-    unsigned int len = 0;
-    while (str[len] != '\0') {
-        len++;
-    }
-    return len;
-}
-
-/**
  * @brief Write a centered string on a specific row
  * @param row Row number (0-24)
  * @param str String to write
@@ -123,7 +110,9 @@ unsigned int fb_strlen(const char *str) {
  * @param bg Background color
  */
 void fb_write_centered(unsigned int row, const char *str, unsigned char fg, unsigned char bg) {
-    unsigned int len = fb_strlen(str);
+    /* Calculate string length inline */
+    unsigned int len = 0;
+    while (str[len] != '\0') len++;
     unsigned int col = (FB_WIDTH - len) / 2;
     unsigned int pos = row * FB_WIDTH + col;
     unsigned int i = 0;
