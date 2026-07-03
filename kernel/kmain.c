@@ -7,6 +7,11 @@
  * This is where kernel initialization begins.
  */
 void kmain(void) {
+    /* Write 'M' to show we reached kmain (0xB8004 = third character) */
+    char *vga = (char *)0xB8000;
+    vga[4] = 'M';
+    vga[5] = 0x0C;  /* Light red */
+
     /* Initialize framebuffer */
     fb_init();
 

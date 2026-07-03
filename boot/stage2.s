@@ -195,16 +195,15 @@ protected_mode:
     mov ebp, 0x90000
     mov esp, ebp
 
-    ; Print message to screen (VGA text mode)
-    mov esi, msg_32bit
-    mov edi, 0xB8000
-    call print_string_32
+    ; Write 'P' to top-left of screen to test we're in protected mode
+    mov byte [0xB8000], 'P'
+    mov byte [0xB8001], 0x0F
 
     ; Copy kernel from 0x10000 to 0x100000
     call copy_kernel
 
     ; Jump to kernel entry point
-    jmp CODE_SEG:0x100000
+    jmp 0x100000
 
 copy_kernel:
     ; Simple memory copy: source 0x10000, dest 0x100000, size 16KB
