@@ -10,6 +10,9 @@ iso/boot/kernel.elf
 # Debug files
 .gdb_history
 
+# LSP
+compile_commands.json
+
 # Editor/IDE
 .vscode/
 .idea/

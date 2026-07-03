@@ -12,13 +12,23 @@
 /** @brief VGA text mode framebuffer pointer */
 static char *fb = (char *)0xB8000;
 static unsigned int cursor_pos = 0;
+static int initialized = 0;
 
 /**
  * @brief Initialize the framebuffer driver
  */
 void fb_init(void) {
-    fb_clear();
+    if (initialized) return;  /* Prevent re-initialization */
+
+    /* Clear entire screen with black background */
+    unsigned int i;
+    for (i = 0; i < FB_WIDTH * FB_HEIGHT * 2; i += 2) {
+        fb[i] = ' ';
+        fb[i + 1] = 0x07;  /* Light grey on black (standard VGA) */
+    }
+    cursor_pos = 0;
     fb_move_cursor(0);
+    initialized = 1;
 }
 
 /**
@@ -28,7 +38,7 @@ void fb_clear(void) {
     unsigned int i;
     for (i = 0; i < FB_WIDTH * FB_HEIGHT * 2; i += 2) {
         fb[i] = ' ';
-        fb[i + 1] = ((FB_WHITE & 0x0F) << 4) | (FB_BLACK & 0x0F);
+        fb[i + 1] = ((FB_BLACK & 0x0F) << 4) | (FB_WHITE & 0x0F);  /* Black bg, white fg */
     }
     cursor_pos = 0;
     fb_move_cursor(0);

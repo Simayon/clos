@@ -31,7 +31,7 @@ ALL_OBJECTS = $(KERNEL_OBJECTS) $(DRIVER_OBJECTS)
 KERNEL_BIN = $(BUILD)/kernel.bin
 DISK_IMG = clos.img
 
-.PHONY: all clean run debug
+.PHONY: all clean run debug code-lsp
 
 all: $(DISK_IMG)
 
@@ -115,3 +115,40 @@ debug: $(DISK_IMG)
 clean:
 	rm -rf $(BUILD) $(DISK_IMG)
 	@echo "Cleaned build artifacts"
+
+# Generate compile_commands.json for LSP (clangd, etc.)
+code-lsp:
+	@echo "Generating compile_commands.json for LSP..."
+	@echo '[' > compile_commands.json
+	@echo '  {' >> compile_commands.json
+	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
+	@echo '    "command": "$(CC) $(CFLAGS) kernel/kmain.c -o build/kmain.o",' >> compile_commands.json
+	@echo '    "file": "kernel/kmain.c"' >> compile_commands.json
+	@echo '  },' >> compile_commands.json
+	@echo '  {' >> compile_commands.json
+	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
+	@echo '    "command": "$(CC) $(CFLAGS) kernel/string.c -o build/string.o",' >> compile_commands.json
+	@echo '    "file": "kernel/string.c"' >> compile_commands.json
+	@echo '  },' >> compile_commands.json
+	@echo '  {' >> compile_commands.json
+	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
+	@echo '    "command": "$(CC) $(CFLAGS) kernel/idt.c -o build/idt.o",' >> compile_commands.json
+	@echo '    "file": "kernel/idt.c"' >> compile_commands.json
+	@echo '  },' >> compile_commands.json
+	@echo '  {' >> compile_commands.json
+	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
+	@echo '    "command": "$(CC) $(CFLAGS) kernel/shell.c -o build/shell.o",' >> compile_commands.json
+	@echo '    "file": "kernel/shell.c"' >> compile_commands.json
+	@echo '  },' >> compile_commands.json
+	@echo '  {' >> compile_commands.json
+	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
+	@echo '    "command": "$(CC) $(CFLAGS) drivers/framebuffer.c -o build/framebuffer.o",' >> compile_commands.json
+	@echo '    "file": "drivers/framebuffer.c"' >> compile_commands.json
+	@echo '  },' >> compile_commands.json
+	@echo '  {' >> compile_commands.json
+	@echo '    "directory": "$(shell pwd)",' >> compile_commands.json
+	@echo '    "command": "$(CC) $(CFLAGS) drivers/keyboard.c -o build/keyboard.o",' >> compile_commands.json
+	@echo '    "file": "drivers/keyboard.c"' >> compile_commands.json
+	@echo '  }' >> compile_commands.json
+	@echo ']' >> compile_commands.json
+	@echo "Created compile_commands.json"
