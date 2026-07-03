@@ -5,6 +5,9 @@
 [ORG 0x7C00]
 
 start:
+    ; Save boot drive (BIOS passes it in DL)
+    mov [boot_drive], dl
+
     ; Initialize segment registers
     xor ax, ax
     mov ds, ax
@@ -15,6 +18,12 @@ start:
     ; Print boot message
     mov si, msg_boot
     call print_string
+
+    ; Reset disk system
+    mov ah, 0x00
+    mov dl, [boot_drive]
+    int 0x13
+    jc disk_error
 
     ; Load Stage 2 from disk
     ; Stage 2 will be at sector 2 (sector 1 is boot sector)
@@ -33,7 +42,8 @@ start:
     mov si, msg_loaded
     call print_string
 
-    ; Jump to Stage 2
+    ; Jump to Stage 2 (pass boot drive in DL)
+    mov dl, [boot_drive]
     jmp 0x7E00
 
 disk_error:

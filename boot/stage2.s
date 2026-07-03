@@ -5,6 +5,9 @@
 [ORG 0x7E00]
 
 stage2_start:
+    ; Save boot drive (passed from stage 1 in DL)
+    mov [boot_drive], dl
+
     mov si, msg_stage2
     call print_string
 
@@ -87,7 +90,7 @@ load_kernel:
     mov ch, 0               ; Cylinder 0
     mov cl, 18              ; Sector 18 (after boot sector and stage 2)
     mov dh, 0               ; Head 0
-    mov dl, 0x80            ; First hard disk (or use boot drive)
+    mov dl, [boot_drive]    ; Use saved boot drive
     mov bx, 0x1000          ; Segment
     mov es, bx
     xor bx, bx              ; Offset 0 (ES:BX = 0x1000:0x0000 = 0x10000)
@@ -115,6 +118,9 @@ print_string:
 .done:
     popa
     ret
+
+; Data
+boot_drive: db 0
 
 ; Messages
 msg_stage2: db 'Stage 2 loaded', 0x0D, 0x0A, 0
