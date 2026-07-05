@@ -1,6 +1,8 @@
 #ifndef INCLUDE_STRING_H
 #define INCLUDE_STRING_H
 
+#include "types.h"
+
 /**
  * @brief Calculate string length
  * @param str String to measure
@@ -41,5 +43,7 @@ void *memcpy(void *dest, const void *src, unsigned int n);
  * @return Pointer to s
  */
 void *memset(void *s, int c, unsigned int n);
+
+void itoa(uint32_t num, char *str, int base);
 
 #endif /* INCLUDE_STRING_H */

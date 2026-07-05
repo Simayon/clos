@@ -2,6 +2,9 @@
 #include "idt.h"
 #include "keyboard.h"
 #include "shell.h"
+#include "mm.h"
+
+#define RAM_SIZE_KB (128 * 1024)
 
 /**
  * @brief Kernel main entry point
@@ -18,6 +21,8 @@ void kmain(void) {
 
     /* Initialize keyboard driver */
     keyboard_init();
+
+    pmm_init(RAM_SIZE_KB);
 
     /* Run shell */
     shell_run();

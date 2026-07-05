@@ -1,4 +1,5 @@
 #include "string.h"
+#include "types.h"
 
 /**
  * @brief Calculate string length
@@ -56,3 +57,31 @@ void *memset(void *s, int c, unsigned int n) {
     }
     return s;
 }
+
+void itoa(uint32_t num, char *str, int base) {
+      int i = 0;
+
+      if (num == 0) {
+          str[i++] = '0';
+          str[i] = '\0';
+          return;
+      }
+
+      while (num != 0) {
+          int rem = num % base;
+          str[i++] = (rem > 9) ? (rem - 10) + 'a' : rem + '0';
+          num = num / base;
+      }
+      str[i] = '\0';
+
+      // Reverse the string
+      int start = 0;
+      int end = i - 1;
+      while (start < end) {
+          char temp = str[start];
+          str[start] = str[end];
+          str[end] = temp;
+          start++;
+          end--;
+      }
+  }

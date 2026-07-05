@@ -5,6 +5,7 @@ ENTRY(_start)
 
 SECTIONS {
     . = 0x100000;
+    kernel_start = .;
 
     .text ALIGN(4K) : {
         *(.text)
@@ -22,4 +23,6 @@ SECTIONS {
         *(COMMON)
         *(.bss)
     }
+
+    kernel_end  = .;
 }

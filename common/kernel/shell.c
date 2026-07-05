@@ -3,6 +3,7 @@
 #include "keyboard.h"
 #include "string.h"
 #include "arch.h"
+#include "mm.h"
 
 #define LINE_BUFFER_SIZE 256
 
@@ -62,6 +63,7 @@ static void cmd_help(void) {
     fb_write_string("  clear   - Clear the screen\n", FB_WHITE, FB_BLACK);
     fb_write_string("  echo    - Echo text\n", FB_WHITE, FB_BLACK);
     fb_write_string("  about   - About CLOS\n", FB_WHITE, FB_BLACK);
+    fb_write_string("  meminfo   - Show Memory Information\n", FB_WHITE, FB_BLACK);
 }
 
 /**
@@ -72,6 +74,45 @@ static void cmd_about(void) {
     fb_write_string("Version 0.1\n", FB_WHITE, FB_BLACK);
     fb_write_string("Custom bootloader, kernel, and shell\n", FB_WHITE, FB_BLACK);
     fb_write_string("Built from scratch in C and assembly\n", FB_WHITE, FB_BLACK);
+}
+
+/**
+   * @brief Memory information command
+   */
+static void cmd_meminfo(void) {
+    char buffer[32];
+
+    fb_write_string("Memory Information:\n", FB_LIGHT_CYAN, FB_BLACK);
+
+    // Total memory
+    uint32_t total = pmm_get_total_frames();
+    itoa(total, buffer, 10);
+    fb_write_string("  Total frames:  ", FB_WHITE, FB_BLACK);
+    fb_write_string(buffer, FB_LIGHT_GREEN, FB_BLACK);
+    itoa(total * 4, buffer, 10);
+    fb_write_string(" (", FB_DARK_GREY, FB_BLACK);
+    fb_write_string(buffer, FB_DARK_GREY, FB_BLACK);
+    fb_write_string(" KB)\n", FB_DARK_GREY, FB_BLACK);
+
+    // Used memory
+    uint32_t used = pmm_get_used_frames();
+    itoa(used, buffer, 10);
+    fb_write_string("  Used frames:   ", FB_WHITE, FB_BLACK);
+    fb_write_string(buffer, FB_LIGHT_RED, FB_BLACK);
+    itoa(used * 4, buffer, 10);
+    fb_write_string(" (", FB_DARK_GREY, FB_BLACK);
+    fb_write_string(buffer, FB_DARK_GREY, FB_BLACK);
+    fb_write_string(" KB)\n", FB_DARK_GREY, FB_BLACK);
+
+    // Free memory
+    uint32_t free = pmm_get_free_frames();
+    itoa(free, buffer, 10);
+    fb_write_string("  Free frames:   ", FB_WHITE, FB_BLACK);
+    fb_write_string(buffer, FB_LIGHT_GREEN, FB_BLACK);
+    itoa(free * 4, buffer, 10);
+    fb_write_string(" (", FB_DARK_GREY, FB_BLACK);
+    fb_write_string(buffer, FB_DARK_GREY, FB_BLACK);
+    fb_write_string(" KB)\n", FB_DARK_GREY, FB_BLACK);
 }
 
 /**
@@ -120,6 +161,8 @@ static void execute_command(const char *line) {
         cmd_echo(args);
     } else if (strcmp(cmd, "about") == 0) {
         cmd_about();
+    } else if (strcmp(cmd, "meminfo") == 0) {
+        cmd_meminfo();
     } else {
         fb_write_string("Unknown command: ", FB_LIGHT_RED, FB_BLACK);
         fb_write_string(cmd, FB_WHITE, FB_BLACK);
