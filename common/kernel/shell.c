@@ -4,6 +4,7 @@
 #include "string.h"
 #include "arch.h"
 #include "mm.h"
+#include "io.h"
 
 #define LINE_BUFFER_SIZE 256
 
@@ -63,7 +64,9 @@ static void cmd_help(void) {
     fb_write_string("  clear   - Clear the screen\n", FB_WHITE, FB_BLACK);
     fb_write_string("  echo    - Echo text\n", FB_WHITE, FB_BLACK);
     fb_write_string("  about   - About CLOS\n", FB_WHITE, FB_BLACK);
-    fb_write_string("  meminfo   - Show Memory Information\n", FB_WHITE, FB_BLACK);
+    fb_write_string("  meminfo - Show Memory Information\n", FB_WHITE, FB_BLACK);
+    fb_write_string("  reboot  - Reboot the system\n", FB_WHITE, FB_BLACK);
+    fb_write_string("  restart - Restart the system\n", FB_WHITE, FB_BLACK);
 }
 
 /**
@@ -128,6 +131,22 @@ static void cmd_echo(const char *args) {
 }
 
 /**
+ * @brief Reboot command - restart the system
+ */
+static void cmd_reboot(void) {
+    fb_write_string("Rebooting system...\n", FB_LIGHT_CYAN, FB_BLACK);
+
+    /* Use keyboard controller to trigger CPU reset */
+    /* This sends the reset pulse through the 8042 keyboard controller */
+    outb(0x64, 0xFE);
+
+    /* If reboot fails, halt */
+    while (1) {
+        __asm__ __volatile__("hlt");
+    }
+}
+
+/**
  * @brief Parse and execute command
  */
 static void execute_command(const char *line) {
@@ -163,6 +182,8 @@ static void execute_command(const char *line) {
         cmd_about();
     } else if (strcmp(cmd, "meminfo") == 0) {
         cmd_meminfo();
+    } else if (strcmp(cmd, "reboot") == 0 || strcmp(cmd, "restart") == 0) {
+        cmd_reboot();
     } else {
         fb_write_string("Unknown command: ", FB_LIGHT_RED, FB_BLACK);
         fb_write_string(cmd, FB_WHITE, FB_BLACK);
