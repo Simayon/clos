@@ -3,8 +3,9 @@
 #include "keyboard.h"
 #include "shell.h"
 #include "mm.h"
+#include "paging.h"
 
-#define RAM_SIZE_KB (128 * 1024)
+#define RAM_SIZE_BYTES (128 * 1024 * 1024)
 
 /**
  * @brief Kernel main entry point
@@ -22,7 +23,10 @@ void kmain(void) {
     /* Initialize keyboard driver */
     keyboard_init();
 
-    pmm_init(RAM_SIZE_KB);
+    pmm_init(RAM_SIZE_BYTES);
+
+    /* Enable paging with the kernel identity-mapped */
+    vmm_init();
 
     /* Run shell */
     shell_run();

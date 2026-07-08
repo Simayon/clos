@@ -54,7 +54,7 @@ ifeq ($(ARCH),x86)
     BOOT_SOURCES = $(ARCH_BOOT)/stage1.s $(ARCH_BOOT)/stage2.s
     KERNEL_ASM = $(ARCH_KERNEL)/entry.s $(ARCH_KERNEL)/idt_asm.s
     KERNEL_C = $(ARCH_KERNEL)/kmain.c $(ARCH_KERNEL)/idt.c
-    MEMORY_C = $(ARCH_MEMORY)/pmm.c
+    MEMORY_C = $(ARCH_MEMORY)/pmm.c $(ARCH_MEMORY)/paging.c
     DRIVER_ASM = $(ARCH_DRIVERS)/io.s
     DRIVER_C = $(ARCH_DRIVERS)/framebuffer.c $(ARCH_DRIVERS)/keyboard.c
 
@@ -65,7 +65,7 @@ ifeq ($(ARCH),x86)
     KERNEL_C_OBJ = $(BUILD_DIR)/kmain.o $(BUILD_DIR)/idt.o
     DRIVER_ASM_OBJ = $(BUILD_DIR)/io.o
     DRIVER_C_OBJ = $(BUILD_DIR)/framebuffer.o $(BUILD_DIR)/keyboard.o
-    MEMORY_C_OBJ = $(BUILD_DIR)/pmm.o
+    MEMORY_C_OBJ = $(BUILD_DIR)/pmm.o $(BUILD_DIR)/paging.o
 
     # x86-specific common objects (includes shell)
     X86_COMMON_OBJ = $(BUILD_DIR)/common_shell.o
