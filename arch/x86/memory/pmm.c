@@ -1,6 +1,6 @@
 #include "mm.h"
 
-#define PAGE_SIZE_KB 4096
+#define PAGE_SIZE_BYTES 4096
 
 extern uint32_t kernel_start;
 extern uint32_t kernel_end;
@@ -41,7 +41,7 @@ int find_free_frame() {
 
 void pmm_init(uint32_t mem_size) {
     bitmap = (uint32_t *)&kernel_end;
-    total_frames = mem_size / PAGE_SIZE_KB;
+    total_frames = mem_size / PAGE_SIZE_BYTES;
     bitmap_page_size = total_frames / 32;
     if (total_frames % 32)
         bitmap_page_size++; // Round up
@@ -57,7 +57,7 @@ void pmm_init(uint32_t mem_size) {
     used_frames = 256;
 
     uint32_t kernel_size = (uint32_t)&kernel_end - (uint32_t)&kernel_start;
-    uint32_t kernel_frames = kernel_size / PAGE_SIZE_KB;
+    uint32_t kernel_frames = kernel_size / PAGE_SIZE_BYTES;
     for (unsigned int i = 0; i < kernel_frames; ++i) {
         set_frame(i + 256);
     }
@@ -84,12 +84,12 @@ uint32_t pmm_alloc_page(void) {
     set_frame(free_frame);
     used_frames++;
 
-    return free_frame * PAGE_SIZE_KB;
+    return free_frame * PAGE_SIZE_BYTES;
 
 }
 
 void pmm_free_page(uint32_t addr) {
-    uint32_t frame = addr / PAGE_SIZE_KB;
+    uint32_t frame = addr / PAGE_SIZE_BYTES;
 
     // Safety check: don't free frame 0-255 (reserved)
     if (frame < 256) return;
