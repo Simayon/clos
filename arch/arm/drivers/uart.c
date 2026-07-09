@@ -1,6 +1,9 @@
-// UART driver for Raspberry Pi 4B
-// Using Mini UART (UART1) on GPIO 14/15
-// Base address: 0xFE215000 (BCM2711 - RPi4)
+/**
+ * @file uart.c
+ * @brief UART driver for Raspberry Pi 4B (Mini UART, BCM2711)
+ *
+ * Uses Mini UART (UART1) on GPIO 14/15, base address 0xFE215000.
+ */
 
 #include "uart.h"
 
@@ -22,7 +25,6 @@
 #define GPPUD           0xFE200094
 #define GPPUDCLK0       0xFE200098
 
-// Memory-mapped I/O
 static inline void mmio_write(unsigned long reg, unsigned int val) {
     *(volatile unsigned int *)reg = val;
 }
@@ -31,97 +33,65 @@ static inline unsigned int mmio_read(unsigned long reg) {
     return *(volatile unsigned int *)reg;
 }
 
-// Delay function
+/** @brief Busy-wait spin, used for the GPIO pull-up/down clock timing */
 static void delay(unsigned int count) {
     for (unsigned int i = 0; i < count; i++) {
         __asm__ volatile("nop");
     }
 }
 
-/**
- * @brief Initialize UART
- */
 void uart_init(void) {
-    // Enable Mini UART
-    mmio_write(AUX_ENABLES, 1);
+    mmio_write(AUX_ENABLES, 1);      // enable Mini UART
 
-    // Disable transmitter and receiver during configuration
-    mmio_write(AUX_MU_CNTL, 0);
+    mmio_write(AUX_MU_CNTL, 0);      // disable tx/rx while configuring
+    mmio_write(AUX_MU_IER, 0);       // disable interrupts, we poll instead
+    mmio_write(AUX_MU_LCR, 3);       // 8-bit mode
+    mmio_write(AUX_MU_MCR, 0);       // RTS line high
 
-    // Disable interrupts
-    mmio_write(AUX_MU_IER, 0);
-
-    // Set 8-bit mode
-    mmio_write(AUX_MU_LCR, 3);
-
-    // Set RTS line high
-    mmio_write(AUX_MU_MCR, 0);
-
-    // Set baud rate to 115200
-    // Baud rate = system_clock / (8 * (baudrate_reg + 1))
-    // 250MHz / (8 * (270 + 1)) = 115313 (~115200)
+    // baud = system_clock / (8 * (reg + 1)); 250MHz / (8*271) = ~115200
     mmio_write(AUX_MU_BAUD, 270);
 
-    // Configure GPIO pins 14 and 15
-    // Set GPIO 14 and 15 to alternate function 5 (UART)
+    // GPIO 14/15 to alternate function 5 (UART), instead of default GPIO mode
     unsigned int selector = mmio_read(GPFSEL1);
-    selector &= ~((7 << 12) | (7 << 15)); // Clear bits for GPIO 14 and 15
-    selector |= (2 << 12) | (2 << 15);    // Set alt5
+    selector &= ~((7 << 12) | (7 << 15));
+    selector |= (2 << 12) | (2 << 15);
     mmio_write(GPFSEL1, selector);
 
-    // Disable pull up/down for GPIO 14 and 15
+    // disable pin pull-up/down per the BCM2711 GPIO clocking sequence
     mmio_write(GPPUD, 0);
     delay(150);
     mmio_write(GPPUDCLK0, (1 << 14) | (1 << 15));
     delay(150);
     mmio_write(GPPUDCLK0, 0);
 
-    // Enable transmitter and receiver
-    mmio_write(AUX_MU_CNTL, 3);
+    mmio_write(AUX_MU_CNTL, 3);      // enable tx/rx
 }
 
-/**
- * @brief Send a character via UART
- */
 void uart_putc(char c) {
-    // Wait until we can send
-    while (!(mmio_read(AUX_MU_LSR) & 0x20)) {
+    while (!(mmio_read(AUX_MU_LSR) & 0x20)) {  // wait for tx-ready bit
         __asm__ volatile("nop");
     }
 
-    // Write character
     mmio_write(AUX_MU_IO, (unsigned int)c);
 }
 
-/**
- * @brief Receive a character via UART
- */
 char uart_getc(void) {
-    // Wait until data is ready
-    while (!(mmio_read(AUX_MU_LSR) & 0x01)) {
+    while (!(mmio_read(AUX_MU_LSR) & 0x01)) {  // wait for rx-ready bit
         __asm__ volatile("nop");
     }
 
-    // Read and return character
     return (char)(mmio_read(AUX_MU_IO) & 0xFF);
 }
 
-/**
- * @brief Send a string via UART
- */
 void uart_puts(const char *str) {
     while (*str) {
-        // Convert newline to CR+LF
         if (*str == '\n') {
-            uart_putc('\r');
+            uart_putc('\r');  // terminals expect CRLF, not bare LF
         }
         uart_putc(*str++);
     }
 }
 
-/**
- * @brief Print a hexadecimal number
- */
 void uart_puthex(unsigned long n) {
     const char hex[] = "0123456789ABCDEF";
     uart_puts("0x");
@@ -131,9 +101,6 @@ void uart_puthex(unsigned long n) {
     }
 }
 
-/**
- * @brief Print an unsigned decimal number
- */
 void uart_putdec(unsigned long n) {
     if (n == 0) {
         uart_putc('0');
@@ -148,7 +115,7 @@ void uart_putdec(unsigned long n) {
         n /= 10;
     }
 
-    // Print in reverse order
+    // digits came out least-significant-first, so print back to front
     while (i > 0) {
         uart_putc(buffer[--i]);
     }

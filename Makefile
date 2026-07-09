@@ -126,9 +126,9 @@ endif
 # Build rules
 #==============================================================================
 
-.PHONY: all clean run debug help check compile_commands.json
+.PHONY: all clean run debug help check compile-commands
 
-all: $(TARGET) compile_commands.json
+all: $(TARGET)
 
 help:
 	@echo "CLOS Multi-Architecture Build System"
@@ -138,7 +138,7 @@ help:
 	@echo "  make ARCH=arm              Build for ARM (Raspberry Pi 4B)"
 	@echo "  make ARCH=x86 run          Build and run x86 in QEMU"
 	@echo "  make ARCH=arm run          Build and run ARM in QEMU"
-	@echo "  make compile_commands.json Generate LSP compilation database"
+	@echo "  make compile-commands      Generate LSP compilation database (via bear)"
 	@echo "  make clean                 Clean all build artifacts"
 	@echo "  make help                  Show this help"
 	@echo ""
@@ -147,26 +147,13 @@ help:
 	@echo "  BUILD_DIR = $(BUILD_DIR)"
 	@echo "  TARGET = $(TARGET)"
 
-# Generate compile_commands.json for LSP/clangd
-compile_commands.json:
-	@echo "Generating compile_commands.json for $(ARCH)..."
-	@echo '[' > compile_commands.json
-	@first=true; \
-	for file in $(KERNEL_C) $(DRIVER_C) $(COMMON_SOURCES); do \
-		if [ "$$first" = true ]; then \
-			first=false; \
-		else \
-			echo ',' >> compile_commands.json; \
-		fi; \
-		echo '  {' >> compile_commands.json; \
-		echo "    \"directory\": \"$$(pwd)\"," >> compile_commands.json; \
-		echo "    \"command\": \"$(CC) $(CFLAGS) -c $$file\"," >> compile_commands.json; \
-		echo "    \"file\": \"$$(pwd)/$$file\"" >> compile_commands.json; \
-		echo -n '  }' >> compile_commands.json; \
-	done
-	@echo '' >> compile_commands.json
-	@echo ']' >> compile_commands.json
-	@echo "✓ compile_commands.json generated"
+# Generate compile_commands.json for LSP/clangd by recording a real build.
+# clean and the bear-wrapped build are separate invocations since a single
+# "make clean all" would run both goals in parallel under -j and race.
+compile-commands:
+	@echo "Generating compile_commands.json for $(ARCH) via bear..."
+	$(MAKE) ARCH=$(ARCH) clean
+	bear -- $(MAKE) ARCH=$(ARCH) all
 
 #==============================================================================
 # x86-specific rules

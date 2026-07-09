@@ -1,10 +1,14 @@
+/**
+ * @file kmain_arm.c
+ * @brief ARM kernel entry point (currently a UART bring-up smoke test)
+ */
+
 #include "uart.h"
 
 /**
  * @brief Kernel main entry point for ARM
  *
  * Called by the boot code after setting up the stack and clearing BSS.
- * This is where kernel initialization begins.
  */
 void kmain(void) {
     /* Initialize UART */

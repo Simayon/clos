@@ -1,3 +1,8 @@
+/**
+ * @file pmm.c
+ * @brief Physical memory manager (bitmap-based page frame allocator)
+ */
+
 #include "mm.h"
 
 #define PAGE_SIZE_BYTES 4096
@@ -44,7 +49,7 @@ void pmm_init(uint32_t mem_size) {
     total_frames = mem_size / PAGE_SIZE_BYTES;
     bitmap_page_size = total_frames / 32;
     if (total_frames % 32)
-        bitmap_page_size++; // Round up
+        bitmap_page_size++;
 
     for (unsigned int i = 0; i < bitmap_page_size; ++i) {
         bitmap[i] = 0;
@@ -63,7 +68,7 @@ void pmm_init(uint32_t mem_size) {
     }
     used_frames += kernel_frames;
 
-    uint32_t bitmap_bytes = bitmap_page_size * 4;  // Size in bytes
+    uint32_t bitmap_bytes = bitmap_page_size * 4;
     uint32_t bitmap_frames = bitmap_bytes / 4096;
     if (bitmap_bytes % 4096) bitmap_frames++;
 

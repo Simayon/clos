@@ -1,9 +1,11 @@
+/**
+ * @file string.c
+ * @brief Freestanding string/memory helpers (no libc available)
+ */
+
 #include "string.h"
 #include "types.h"
 
-/**
- * @brief Calculate string length
- */
 unsigned int strlen(const char *str) {
     unsigned int len = 0;
     while (str[len] != '\0') {
@@ -12,9 +14,6 @@ unsigned int strlen(const char *str) {
     return len;
 }
 
-/**
- * @brief Compare two strings
- */
 int strcmp(const char *s1, const char *s2) {
     while (*s1 && (*s1 == *s2)) {
         s1++;
@@ -23,9 +22,6 @@ int strcmp(const char *s1, const char *s2) {
     return *(unsigned char *)s1 - *(unsigned char *)s2;
 }
 
-/**
- * @brief Copy string
- */
 char *strcpy(char *dest, const char *src) {
     char *original_dest = dest;
     while (*src) {
@@ -35,9 +31,6 @@ char *strcpy(char *dest, const char *src) {
     return original_dest;
 }
 
-/**
- * @brief Copy memory
- */
 void *memcpy(void *dest, const void *src, unsigned int n) {
     unsigned char *d = (unsigned char *)dest;
     const unsigned char *s = (const unsigned char *)src;
@@ -47,9 +40,6 @@ void *memcpy(void *dest, const void *src, unsigned int n) {
     return dest;
 }
 
-/**
- * @brief Set memory to value
- */
 void *memset(void *s, int c, unsigned int n) {
     unsigned char *p = (unsigned char *)s;
     while (n--) {
@@ -74,7 +64,7 @@ void itoa(uint32_t num, char *str, int base) {
       }
       str[i] = '\0';
 
-      // Reverse the string
+      // digits came out least-significant-first, so flip them
       int start = 0;
       int end = i - 1;
       while (start < end) {

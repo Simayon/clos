@@ -2,14 +2,17 @@
 #define INCLUDE_IDT_H
 
 /**
- * @brief Initialize the Interrupt Descriptor Table
+ * @file idt.h
+ * @brief Interrupt Descriptor Table setup and PIC remapping
  */
+
+/** @brief Build the IDT, remap the PIC, and load it (interrupts enabled after) */
 void idt_init(void);
 
 /**
- * @brief Install an interrupt handler
- * @param num Interrupt number (0-255)
- * @param handler Address of the handler function
+ * @brief Install a handler in the IDT
+ * @param num Interrupt/vector number (0-255)
+ * @param handler Address of the handler entry point
  */
 void idt_set_gate(unsigned char num, unsigned int handler);
 

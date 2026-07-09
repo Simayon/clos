@@ -1,12 +1,17 @@
 #ifndef INCLUDE_STRING_H
 #define INCLUDE_STRING_H
 
+/**
+ * @file string.h
+ * @brief Freestanding string/memory helpers (no libc available)
+ */
+
 #include "types.h"
 
 /**
  * @brief Calculate string length
- * @param str String to measure
- * @return Length of string
+ * @param str Null-terminated string
+ * @return Length excluding the null terminator
  */
 unsigned int strlen(const char *str);
 
@@ -19,31 +24,37 @@ unsigned int strlen(const char *str);
 int strcmp(const char *s1, const char *s2);
 
 /**
- * @brief Copy string
+ * @brief Copy a null-terminated string
  * @param dest Destination buffer
  * @param src Source string
- * @return Pointer to dest
+ * @return dest
  */
 char *strcpy(char *dest, const char *src);
 
 /**
- * @brief Copy memory
+ * @brief Copy raw memory
  * @param dest Destination
  * @param src Source
  * @param n Number of bytes
- * @return Pointer to dest
+ * @return dest
  */
 void *memcpy(void *dest, const void *src, unsigned int n);
 
 /**
- * @brief Set memory to value
- * @param s Pointer to memory
- * @param c Value to set
+ * @brief Fill memory with a byte value
+ * @param s Destination
+ * @param c Value to write (truncated to a byte)
  * @param n Number of bytes
- * @return Pointer to s
+ * @return s
  */
 void *memset(void *s, int c, unsigned int n);
 
+/**
+ * @brief Convert an unsigned integer to a string in the given base
+ * @param num Value to convert
+ * @param str Output buffer, must be large enough for the result
+ * @param base Numeric base (2-36)
+ */
 void itoa(uint32_t num, char *str, int base);
 
 #endif /* INCLUDE_STRING_H */

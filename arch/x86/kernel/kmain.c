@@ -1,3 +1,8 @@
+/**
+ * @file kmain.c
+ * @brief x86 kernel entry point: bring up drivers, memory, and the shell
+ */
+
 #include "framebuffer.h"
 #include "idt.h"
 #include "keyboard.h"

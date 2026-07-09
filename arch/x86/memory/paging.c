@@ -1,3 +1,9 @@
+/**
+ * @file paging.c
+ * @brief x86 32-bit virtual memory: page directory/table management,
+ *        identity mapping, and enabling paging via CR0/CR3.
+ */
+
 #include "paging.h"
 #include "mm.h"
 
@@ -11,8 +17,11 @@ static inline void invlpg(uint32_t addr) {
     __asm__ __volatile__("invlpg (%0)" :: "r"(addr) : "memory");
 }
 
-// Returns the page table for a directory index, allocating and zeroing it
-// on demand when create is set and no table is present yet.
+/**
+ * @brief Look up (or, if create is set, allocate and zero) the page table
+ *        for a directory index
+ * @return The page table, or NULL if absent and create is 0, or on OOM
+ */
 static pte_t *get_page_table(page_directory_t *dir, uint32_t dir_index, int create) {
     if (dir->entries[dir_index].present) {
         return (pte_t *)(dir->entries[dir_index].frame << 12);
@@ -80,6 +89,7 @@ void vmm_switch_directory(page_directory_t *dir) {
     __asm__ __volatile__("mov %0, %%cr3" :: "r"(dir) : "memory");
 }
 
+/** @brief Set the CR0 PG bit to turn on paging */
 static void enable_paging(void) {
     uint32_t cr0;
     __asm__ __volatile__("mov %%cr0, %0" : "=r"(cr0));
